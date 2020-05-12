@@ -15,7 +15,6 @@ Racine's DLS code covers all of Alberta Township System (ATS), but the database 
 - Documentation
 - Make better approximation
 - Batch data conversion
-- NTS conversion
 - Unit Test
 
 ## Dependencies
