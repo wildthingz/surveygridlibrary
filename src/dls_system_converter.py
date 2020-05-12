@@ -2,6 +2,7 @@
 
 from latlong_coordinate import latlong_coordinate
 from dls_coordinate_provider import dls_coordinate_provider
+from dls_system import dls_system
 import numpy as np
 import math
 
@@ -62,8 +63,8 @@ class dls_system_converter():
             raise ValueError(
                 "lookup returned {0:1d} points".format(dls_boundary_count))
 
-        result = self.interpolate_four_points(
-            self, dls.legalSubdivision, dls_boundary)
+        result = self._interpolate_four_points(
+            dls.legalSubdivision, dls_boundary)
         return(result)
 
     def approximate_latlong(self, dls):
@@ -123,8 +124,8 @@ class dls_system_converter():
                 townshipDistanceMile
             )
         else:
-            print('direction is wrong')
-            return None
+            raise ValueError(
+                "direction {0:1s} is not valid.".format(direction))
 
         distance = math.sqrt(
             (rangeDistanceMile**2) +
@@ -154,8 +155,79 @@ class dls_system_converter():
 
         return(result)
 
-    @staticmethod
-    def interpolate_four_points(self, legalSubdivision, geoList):
+    def from_latlong(self, coordinate):
+        inferrance = self.infer_township_for_latlong_coordinates(coordinate)
+        if inferrance is None:
+            return None
+        (inferredMeridian, inferredRange, inferredTownship) = inferrance
+
+        dls_provider = dls_coordinate_provider()
+
+        markers = dls_provider.township_markers(
+            inferredTownship, inferredRange, inferredMeridian)
+        if markers == {}:
+            return None
+
+        dls = dls_system()
+        # dlsString = ""
+
+        bestDistance = 1e20
+
+        for section in range(1, 37):
+            dlsBoundary = markers[section - 1]
+
+            if dlsBoundary.count() == 0:
+                continue
+
+            for legalSubdivision in range(1, 17):
+                if dlsBoundary.count() == 4:
+                    testDistance = coordinate.relative_distance_to(
+                        self._interpolate_four_points(legalSubdivision, dlsBoundary))
+
+                if testDistance < bestDistance:
+                    bestDistance = testDistance
+                    dlsString = "{0:3d}-{1:3d}-{2:3d}-{3:3d}W{4:1d}".format(
+                        legalSubdivision,
+                        section,
+                        inferredTownship,
+                        inferredRange,
+                        inferredMeridian
+                    )
+        dls.parse(dlsString)
+        return dls
+
+    def infer_township_for_latlong_coordinates(self, coordinate):
+        longitude = coordinate.longitude
+        latitude = coordinate.latitude
+        if longitude > self.meridians[0] or longitude < self.meridians[-1]:
+            raise ValueError("Meridian is out of range.")
+
+        for k in range(8):
+            if longitude <= self.meridians[k] and longitude > self.meridians[k+1]:
+                inferredMeridian = k+1
+                break
+
+        if inferredMeridian == 0:
+            return None
+
+        inferredTownship = math.floor(
+            (latitude - self.baseLatitude) / self.townshipHeightInDegrees) + 1
+
+        if inferredTownship <= 0:
+            return None
+
+        townshipWidthInDegrees = 6 * \
+            self._get_section_width_in_degrees(inferredTownship)
+
+        inferredRange = math.floor(
+            (longitude - self.meridians[inferredMeridian - 1]) / townshipWidthInDegrees) + 1
+
+        return(inferredMeridian, inferredRange, inferredTownship)
+
+    def _get_section_width_in_degrees(self, township):
+        return self.interpolate(10, -0.02255, 80, -0.026093, township)
+
+    def _interpolate_four_points(self, legalSubdivision, geoList):
         if geoList.southEast.isNull or geoList.southWest.isNull or geoList.northEast.isNull or geoList.northWest.isNull:
             return(latlong_coordinate(0, 0))
 
@@ -171,10 +243,9 @@ class dls_system_converter():
         lng[1, 0] = geoList.northWest.longitude
         lng[1, 1] = geoList.northEast.longitude
 
-        return(self.bilinear_interpolation(self, legalSubdivision, lat, lng))
+        return(self._bilinear_interpolation(legalSubdivision, lat, lng))
 
-    @staticmethod
-    def bilinear_interpolation(self, lsd, lat, lng):
+    def _bilinear_interpolation(self, lsd, lat, lng):
         x = [0.875, 0.625, 0.375, 0.125, 0.125, 0.375, 0.625, 0.875,
              0.875, 0.625, 0.375, 0.125, 0.125, 0.375, 0.625, 0.875]
         xp = x[lsd - 1]
@@ -234,8 +305,8 @@ if __name__ == "__main__":
     testcase = "01-01-001-01 W4M"
     testcase = "15-26-125-5 W1"
 
-    test_dls = dls_system()
-    test_dls.parse(testcase)
+    # test_dls = dls_system()
+    # test_dls.parse(testcase)
 
     test_dls_converter = dls_system_converter()
     # a = test_dls_converter.accurate_latlong(test_dls)
@@ -244,5 +315,10 @@ if __name__ == "__main__":
     # b = test_dls_converter.approximate_latlong(test_dls)
     # print(b)
 
-    c = test_dls_converter.to_latlong(test_dls)
-    print(c)
+    test_coordinates = [57.499045, -113.178785]  # 1-16-98-20 W4
+    test_latlong = latlong_coordinate(test_coordinates[0], test_coordinates[1])
+
+    dls = test_dls_converter.from_latlong(test_latlong)
+    print(dls)
+    # c = test_dls_converter.to_latlong(test_dls)
+    # print(c)

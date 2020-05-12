@@ -11,11 +11,12 @@ def num2string(num, placeholder):
 
 
 class dls_system():
-    def __init__(self):
+    def __init__(self, *args):
+        
         self.legalSubdivision = 0
         self.section = 0
         self.township = 0
-        self.range = 0
+        self.rnge = 0
         self.meridian = 0
         self.direction = ""
         self.quarter = ""
@@ -47,8 +48,8 @@ class dls_system():
             self.directions.append(direction)
 
     def _parse_single(self, input, update=True):
-        input.capitalize()
-        input.replace(" ", "")
+        input = input.upper()
+        input = input.replace(" ", "")
         if input[-1] == "M":
             input = input[:-1]
 
@@ -131,13 +132,13 @@ class dls_system():
                 num2string(self.legalSubdivision, 2),
                 num2string(self.section, 2),
                 num2string(self.township, 3),
-                num2string(self.range, 2),
+                num2string(self.rnge, 2),
                 self.direction,
                 num2string(self.meridian, 1)
             )
         elif format == 2:
             outputString = str(self.legalSubdivision)+"-" + str(self.section)+"-"+str(
-                self.township)+"-"+str(self.range)+"-"+self.direction+str(self.meridian)
+                self.township)+"-"+str(self.rnge)+"-"+self.direction+str(self.meridian)
         else:
             raise ValueError("format in `get` should be either 1 or 2.")
         return outputString

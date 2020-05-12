@@ -108,6 +108,23 @@ class latlong_coordinate():
             printString = 'Null'
         return(printString)
 
+    def relative_distance_to(self, other):
+        lat1 = self.latitude
+        lat2 = other.latitude
+        lon1 = self.longitude
+        lon2 = other.longitude
+
+        dLat = math.radians(lat2 - lat1)
+        dLon = math.radians(lon2 - lon1)
+
+        s1 = math.sin(dLat / 2)
+        s2 = math.sin(dLon / 2)
+
+        a = s1 * s1 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * s2 * s2
+        c = math.atan2(math.sqrt(a), math.sqrt(1 - a))
+        
+        return(c)
+
     def coordinates_from_distance(self, distance, bearing):
         '''
         Given a distance, and bearing, 
