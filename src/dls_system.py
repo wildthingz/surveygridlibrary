@@ -11,7 +11,7 @@ def num2string(num, placeholder):
 
 
 class dls_system():
-    def __init__(self, *args):
+    def __init__(self):
         
         self.legalSubdivision = 0
         self.section = 0
