@@ -304,21 +304,22 @@ if __name__ == "__main__":
 
     testcase = "01-01-001-01 W4M"
     testcase = "15-26-125-5 W1"
+    testcase = "1-1-1-1 W4"
 
-    # test_dls = dls_system()
-    # test_dls.parse(testcase)
+    test_dls = dls_system()
+    test_dls.parse(testcase)
 
     test_dls_converter = dls_system_converter()
-    # a = test_dls_converter.accurate_latlong(test_dls)
-    # print(a)
+    a = test_dls_converter.accurate_latlong(test_dls)
+    print(a)
 
     # b = test_dls_converter.approximate_latlong(test_dls)
     # print(b)
 
-    test_coordinates = [57.499045, -113.178785]  # 1-16-98-20 W4
-    test_latlong = latlong_coordinate(test_coordinates[0], test_coordinates[1])
+    # test_coordinates = [57.499045, -113.178785]  # 1-16-98-20 W4
+    # test_latlong = latlong_coordinate(test_coordinates[0], test_coordinates[1])
 
-    dls = test_dls_converter.from_latlong(test_latlong)
-    print(dls)
+    # dls = test_dls_converter.from_latlong(test_latlong)
+    # print(dls)
     # c = test_dls_converter.to_latlong(test_dls)
     # print(c)

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 
+from dls_system_converter import *
 
 def num2string(num, placeholder):
     lenDiff = placeholder - len(str(num))
@@ -29,6 +30,8 @@ class dls_system():
         self.meridians = []
         self.directions = []
         self.quarters = []
+
+        self.converter = dls_system_converter()
 
     def _parse_array(self, inputArray):
         if not isinstance(inputArray, list):
@@ -148,6 +151,9 @@ class dls_system():
             return(self._get_single(format=format))
         return(self._get_array(format=format))
 
+    def to_latlong(self):
+        return(self.converter.to_latlong(self))
+
     def __str__(self):
         if self.num_data == 0:
             return(self._get_single())
@@ -181,10 +187,12 @@ class dls_system():
 
 if __name__ == "__main__":
     testcase = ["01-01-001-01 W4M", "02-04-003-02W4"]
-    # testcase = "01-01-001-01 W4M"
+    testcase = "01-01-001-01 W4M"
     test = dls_system()
 
     test.parse(testcase)
-    print(test)
+    # print(test)
 
-    print(test.get())
+    # print(test.get())
+
+    print(test.to_latlong())
