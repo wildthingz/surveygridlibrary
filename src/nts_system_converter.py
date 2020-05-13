@@ -2,7 +2,6 @@
 
 import math
 from latlong_coordinate import latlong_coordinate
-from nts_system import nts_system
 
 class nts_system_converter():
     def __init__(self):
@@ -311,6 +310,7 @@ class nts_system_converter():
         return nts
 
 if __name__ == "__main__":
+    from nts_system import nts_system
     testcase = "C 007-J/094-G-09"
     nts = nts_system()
     nts.parse(testcase)

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 
+from nts_system_converter import nts_system_converter
 
 def num2string(num, placeholder):
     lenDiff = placeholder - len(str(num))
@@ -40,6 +41,8 @@ class nts_system():
         self.seriess = []
         self.areas = []
         self.sheets = []
+
+        self.converter = nts_system_converter()
 
     def _parse_single(self, input, update=True):
         input = input.upper()
@@ -109,6 +112,9 @@ class nts_system():
             return(self._get_single())
         return(self._get_array())
 
+    def to_latlong(self):
+        return(self.converter.to_latlong(self))
+
     def __str__(self):
         if self.num_data == 0:
             return(self._get_single())
@@ -122,3 +128,6 @@ if __name__ == "__main__":
     testcase = "C 26- f/ 93 -K- 11 "
     nts.parse(testcase)
     print(nts)
+
+    print(nts.to_latlong())
+
