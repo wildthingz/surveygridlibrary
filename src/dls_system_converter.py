@@ -2,7 +2,6 @@
 
 from latlong_coordinate import latlong_coordinate
 from dls_coordinate_provider import dls_coordinate_provider
-from dls_system import dls_system
 import numpy as np
 import math
 
