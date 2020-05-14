@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 
-from nts_system_converter import nts_system_converter
+from surveygrid.nts_system.nts_system_converter import nts_system_converter
 
 def num2string(num, placeholder):
     lenDiff = placeholder - len(str(num))

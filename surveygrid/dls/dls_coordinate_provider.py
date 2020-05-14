@@ -2,8 +2,9 @@
 
 import zlib
 import numpy as np
-from latlong_corners import latlong_corners
-from latlong_coordinate import latlong_coordinate
+import pkgutil
+from surveygrid.latlong.latlong_corners import latlong_corners
+from surveygrid.latlong.latlong_coordinate import latlong_coordinate
 
 
 class dls_coordinate_provider():
@@ -15,9 +16,12 @@ class dls_coordinate_provider():
         self._load_data()
 
     def _load_data(self):
-        fileName = "coordinates.gz"
-        with open(fileName, mode='rb') as binfile:
-            fileContent = binfile.read()
+        
+        # fileName = "coordinates.gz"
+        # with open(fileName, mode='rb') as binfile:
+        #     fileContent = binfile.read()
+
+        fileContent = pkgutil.get_data(__name__, "coordinates.gz")
 
         inflated = zlib.decompress(fileContent, -15)
         inflatedBytes = bytes(inflated)

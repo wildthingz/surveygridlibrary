@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 
-from dls_system_converter import *
+from surveygrid.dls.dls_system_converter import dls_system_converter
 
 def num2string(num, placeholder):
     lenDiff = placeholder - len(str(num))
@@ -59,10 +59,25 @@ class dls_system():
         input = input[:-2]+"-"+input[-2:]
         input = input.split("-")
 
-        legalSubdivision = int(input[0])
-        if legalSubdivision < 1 or legalSubdivision > 16:
-            raise ValueError(
-                "Legal sub division must be in the range 1-16")
+        try:
+            legalSubdivision = int(input[0])
+            if legalSubdivision < 1 or legalSubdivision > 16:
+                raise ValueError(
+                    "Legal sub division must be in the range 1-16")
+            quarter = self.quarter_switch(legalSubdivision)
+        except ValueError:
+            quarter = input[0]
+
+            if quarter == "SE":
+                legalSubdivision = 1
+            elif quarter == "NE":
+                legalSubdivision = 16
+            elif quarter == "NW":
+                legalSubdivision = 13
+            elif quarter == "SW":
+                legalSubdivision = 4
+            else:
+                raise ValueError("Quarter must be either SE, NE, NW or SW.")
 
         section = int(input[1])
         if section < 1 or section > 36:
@@ -86,8 +101,6 @@ class dls_system():
         elif direction != "W":
             raise ValueError(
                 "DLS location must contain at least one direction as 'W' or 'E'")
-
-        quarter = self.quarter_switch(legalSubdivision)
 
         if update:
             self.legalSubdivision = legalSubdivision

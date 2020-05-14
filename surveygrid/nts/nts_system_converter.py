@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 
 import math
-from latlong_coordinate import latlong_coordinate
+from surveygrid.latlong.latlong_coordinate import latlong_coordinate
 
 class nts_system_converter():
     def __init__(self):

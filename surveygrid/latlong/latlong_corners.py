@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 
-from latlong_coordinate import latlong_coordinate
+from surveygrid.latlong.latlong_coordinate import latlong_coordinate
 
 
 class latlong_corners():
