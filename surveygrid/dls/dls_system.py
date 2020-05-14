@@ -12,6 +12,20 @@ def num2string(num, placeholder):
 
 
 class dls_system():
+    '''
+    Alberta, Saskatchewan, and parts of Manitoba and parts of British Columbia are mapped on a grid system into townships of 
+    approximately 36 square miles (6 mi. x 6mi.).  Each township consists of 36 sections (1 mi. x 1 mi).  
+    Each section is further divided into 16 legal subdivisions (LSDs). The numbering system for sections 
+    and LSDs uses a back-and-forth system where the numbers may be increasing either to the right or the left
+    in the grid. Since the DLS system is based on actual survey data, there can be gaps in the coverage.
+    
+    Given the location: 04-11-082-04W6
+    Legal Sub division	:04
+    Section				:11
+    Township			:082
+    Range				:04
+    Meridian			:W6
+    '''
     def __init__(self):
         
         self.legalSubdivision = 0
@@ -204,8 +218,5 @@ if __name__ == "__main__":
     test = dls_system()
 
     test.parse(testcase)
-    # print(test)
-
-    # print(test.get())
 
     print(test.to_latlong())
