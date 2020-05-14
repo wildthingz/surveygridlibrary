@@ -44,12 +44,13 @@ class dls_system_converter():
                                        [7, 8, 9, 10, 11, 12],
                                        [6, 5, 4, 3, 2, 1]], dtype=np.int8)
 
+        self.dls_coordinate_provider_instance = dls_coordinate_provider()
+
     def accurate_latlong(self, dls):
         '''
         Return `latlong_coordinate` that represents the center of the `dls_system`.
         '''
-        dls_coordinate_provider_instance = dls_coordinate_provider()
-        dls_boundary = dls_coordinate_provider_instance.boundary_marker(
+        dls_boundary = self.dls_coordinate_provider_instance.boundary_marker(
             dls.section, dls.township, dls.rnge, dls.meridian)
 
         dls_boundary_count = dls_boundary.count()
