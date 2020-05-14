@@ -10,16 +10,25 @@ This library is mostly based on Racine Ennis' [work](https://github.com/Rayscene
 
 Racine's DLS code covers all of Alberta Township System (ATS), but the database `coordinates.gz` is not extended to the DLS system used in eastern BC. I'm currently using an enhanced version of [this](https://github.com/Walker17/LegalAddressToLatLong) and [this](https://github.com/alephcom/dls/blob/master/generate/dls.cgi) code to approximate the coordinates for these regions.
 
+## Install
+
+after cloning the repository:
+
+```bash
+cd surverygridlibrary
+pip install .
+```
+
 ## TODO
 
-- Documentation
-- Make better approximation
+- Better documentation
+- Make better approximation in DLS coordinate conversion
 - Batch data conversion
-- Unit Test
+- More Unit Test!!
+- Deploy library
 
 ## Dependencies
 
-- `zlib`
 - `numpy`
 
 ## Other Resources Used
