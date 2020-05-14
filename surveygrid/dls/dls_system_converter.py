@@ -167,7 +167,7 @@ class dls_system_converter():
         if markers == {}:
             return None
 
-        dls = dls_system()
+        # dls = dls_system()
         # dlsString = ""
 
         bestDistance = 1e20
@@ -192,8 +192,8 @@ class dls_system_converter():
                         inferredRange,
                         inferredMeridian
                     )
-        dls.parse(dlsString)
-        return dls
+        dlsString.replace(" ","")
+        return dlsString
 
     def infer_township_for_latlong_coordinates(self, coordinate):
         longitude = coordinate.longitude
