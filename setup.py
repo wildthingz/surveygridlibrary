@@ -20,5 +20,5 @@ setup(name='surveygridlibrary',
       install_requires=['numpy'],
       python_requires='>=3.5, <4',
       test_suite='nose.collector',
-      tests_require=['nose'],
+      tests_require=['nose', 'numpy'],
       zip_safe=False)
