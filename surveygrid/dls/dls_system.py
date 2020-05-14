@@ -207,16 +207,6 @@ class dls_system():
             13: "NW",
             14: "NW",
             15: "NE",
-            16: "SE"
+            16: "NE"
         }
         return switcher[legalSubdivision]
-
-
-if __name__ == "__main__":
-    testcase = ["01-01-001-01 W4M", "02-04-003-02W4"]
-    testcase = "01-01-001-01 W4M"
-    test = dls_system()
-
-    test.parse(testcase)
-
-    print(test.to_latlong())
