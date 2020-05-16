@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 
 import re
+from surveygrid.utm.utm_system_converter import utm_system_converter
 
 def num2string(num, placeholder):
     lenDiff = placeholder - len(str(num))
@@ -30,7 +31,7 @@ class utm_system():
         self.northings = []
         self.eastings = []
 
-        # self.converter = utm_system_converter()
+        self.converter = utm_system_converter()
 
     def _parse_single(self, input, update=True):
         input = input.upper()
@@ -100,6 +101,9 @@ class utm_system():
         if self.num_data == 0:
             return(self._get_single())
         return(self._get_array())
+
+    def to_latlong(self):
+        return(self.converter.to_latlong(self))
 
     def __str__(self):
         if self.num_data == 0:
