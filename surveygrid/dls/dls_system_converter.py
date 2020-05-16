@@ -59,7 +59,6 @@ class dls_system_converter():
                 "Invalid DLS location for conversion to latitude and longitude.")
 
         if dls_boundary_count != 4:
-            print(dls_boundary_count)
             raise ValueError(
                 "lookup returned {0:1d} points".format(dls_boundary_count))
 
@@ -150,7 +149,7 @@ class dls_system_converter():
         try:
             result = self.accurate_latlong(dls)
         except (KeyError, ValueError):
-            print("Warning: approximate method is being used.")
+            # print("Warning: approximate method is being used.")
             result = self.approximate_latlong(dls)
 
         return(result)

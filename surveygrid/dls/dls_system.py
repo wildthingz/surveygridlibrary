@@ -7,7 +7,7 @@ def num2string(num, placeholder):
     if lenDiff < 0:
         placeholder = len(str(num))
         lenDiff = 0
-        print("Warning: placeholder was smaller than the length of the number.")
+        # print("Warning: placeholder was smaller than the length of the number.")
     return('0'*lenDiff+str(num))
 
 

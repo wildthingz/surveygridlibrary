@@ -8,7 +8,7 @@ def num2string(num, placeholder):
     if lenDiff < 0:
         placeholder = len(str(num))
         lenDiff = 0
-        print("Warning: placeholder was smaller than the length of the number.")
+        # print("Warning: placeholder was smaller than the length of the number.")
     return('0'*lenDiff+str(num))
 
 class utm_system():
@@ -41,7 +41,7 @@ class utm_system():
         if input[0][-1] != "N" and input[0][-1] != "S":
             try:
                 int(input[0][-1])
-                print("Assuming Northern Hemisphere.")
+                # print("Assuming Northern Hemisphere.")
                 zone = int(input[0])
                 hemisphere = "N"
             except ValueError:
