@@ -73,7 +73,7 @@ class nts_system():
             raise ValueError("Map Area must be in the range A-P")
 
         sheet = int(input[3])
-        if sheet < 1 or sheet > 12:
+        if sheet < 1 or sheet > 16:
             raise ValueError("Sheet must be in the range 1-16")
 
         if update:
