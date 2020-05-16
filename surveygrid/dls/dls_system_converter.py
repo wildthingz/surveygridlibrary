@@ -149,7 +149,7 @@ class dls_system_converter():
 
         try:
             result = self.accurate_latlong(dls)
-        except KeyError:
+        except (KeyError, ValueError):
             print("Warning: approximate method is being used.")
             result = self.approximate_latlong(dls)
 
