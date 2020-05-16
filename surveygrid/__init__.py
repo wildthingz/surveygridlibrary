@@ -1,1 +1,1 @@
-__all__ = ["dls", "nts", "latlong"]
+__all__ = ["dls", "nts", "utm", "latlong"]

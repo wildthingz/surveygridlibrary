@@ -120,9 +120,10 @@ class latlong_coordinate():
         s1 = math.sin(dLat / 2)
         s2 = math.sin(dLon / 2)
 
-        a = s1 * s1 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * s2 * s2
+        a = s1 * s1 + math.cos(math.radians(lat1)) * \
+            math.cos(math.radians(lat2)) * s2 * s2
         c = math.atan2(math.sqrt(a), math.sqrt(1 - a))
-        
+
         return(c)
 
     def coordinates_from_distance(self, distance, bearing):

@@ -3,6 +3,7 @@
 import math
 from surveygrid.latlong.latlong_coordinate import latlong_coordinate
 
+
 class nts_system_converter():
     def __init__(self):
         self.blockHeight = 1 / 12
@@ -55,7 +56,6 @@ class nts_system_converter():
             'K': self.blockWidth * 2,
             'L': self.blockWidth * 3
         }
-
 
         self.latSeries = {
             82: 48,
@@ -157,9 +157,6 @@ class nts_system_converter():
             16: 0
         }
 
-
-
-
     def to_latlong(self, nts):
         result = None
         try:
@@ -210,7 +207,7 @@ class nts_system_converter():
             # the units are divided into quarter units A to D
             # C|D
             # B|A
-            # NOTE: when evaluating the quarter we add 0.5 to each measurement so that our coordinate 
+            # NOTE: when evaluating the quarter we add 0.5 to each measurement so that our coordinate
             # is in the center of the quarter rather than on the boundary
 
             latitude += self.latQuarter[nts.quarter] + self.quarterHeight / 2
@@ -219,7 +216,8 @@ class nts_system_converter():
             result = latlong_coordinate(latitude, -longitude)
 
         except:
-            raise ValueError("Error while converting `nts_system` to lat long.")
+            raise ValueError(
+                "Error while converting `nts_system` to lat long.")
 
         return result
 
@@ -230,12 +228,13 @@ class nts_system_converter():
         series = 0
         for key in self.latSeries.keys():
             if latitude >= self.latSeries[key] and latitude < self.latSeries[key] + 4 and \
-                longitude >= self.lngSeries[key] and longitude < self.lngSeries[key] + 8:
+                    longitude >= self.lngSeries[key] and longitude < self.lngSeries[key] + 8:
                 series = key
                 break
 
         if series == 0:
-            raise ValueError("The geographic location is not in a BC primary quadrant.")
+            raise ValueError(
+                "The geographic location is not in a BC primary quadrant.")
 
         latitude -= self.latSeries[series]
         longitude -= self.lngSeries[series]
@@ -243,7 +242,7 @@ class nts_system_converter():
         area = ""
         for key in self.latArea.keys():
             if latitude >= self.latArea[key] and latitude < self.latArea[key] + 1 and \
-                longitude >= self.lngArea[key] and longitude < self.lngArea[key] + 2:
+                    longitude >= self.lngArea[key] and longitude < self.lngArea[key] + 2:
                 area = key
                 break
 
@@ -256,7 +255,7 @@ class nts_system_converter():
         sheet = 0
         for key in self.latSheet.keys():
             if latitude >= self.latSheet[key] and latitude < self.latSheet[key] + 0.25 and \
-                longitude >= self.lngSheet[key] and longitude < self.lngSheet[key] + 0.5:
+                    longitude >= self.lngSheet[key] and longitude < self.lngSheet[key] + 0.5:
                 sheet = key
                 break
 
@@ -269,10 +268,10 @@ class nts_system_converter():
         block = ""
         for key in self.latBlock.keys():
             if latitude >= self.latBlock[key] and latitude < self.latBlock[key] + self.blockHeight and \
-                longitude >= self.lngBlock[key] and longitude < self.lngBlock[key] + self.blockWidth:
+                    longitude >= self.lngBlock[key] and longitude < self.lngBlock[key] + self.blockWidth:
                 block = key
                 break
-        
+
         if block == "":
             raise ValueError("Block is invalid.")
 
@@ -289,10 +288,10 @@ class nts_system_converter():
         quarter = ""
         for key in self.lngQuarter.keys():
             if latitude >= self.latQuarter[key] and latitude < self.latQuarter[key] + self.quarterHeight and \
-                longitude >= self.lngQuarter[key] and longitude < self.latQuarter[key] + self.quarterWidth:
+                    longitude >= self.lngQuarter[key] and longitude < self.latQuarter[key] + self.quarterWidth:
                 quarter = key
                 break
-        
+
         if quarter == "":
             raise ValueError("Quarter is invalid.")
 
@@ -309,6 +308,7 @@ class nts_system_converter():
 
         return nts
 
+
 if __name__ == "__main__":
     from nts_system import nts_system
     testcase = "C 007-J/094-G-09"
@@ -324,6 +324,3 @@ if __name__ == "__main__":
     testcoordinate = latlong_coordinate(testcase[0], testcase[1])
     nts_converted = nts_converter.from_latlong(testcoordinate)
     print(nts_converted)
-
-
-    

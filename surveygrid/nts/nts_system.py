@@ -2,6 +2,7 @@
 
 from surveygrid.nts.nts_system_converter import nts_system_converter
 
+
 def num2string(num, placeholder):
     lenDiff = placeholder - len(str(num))
     if lenDiff < 0:
@@ -22,9 +23,10 @@ class nts_system():
     A sheet is subdivided into 12 blocks, 4 across and 3 high. These are given letters to identify them, from A to L, using the back-and-forth method starting in the southeast corner. Each block is
     subdivided into 100 "units" numbered as 1 to 10, from east to west in the southernmost row, and 11 to 20 from east to west in the next row up, and so on. Finally, each unit is subdivided into 4
     quarter units labeled A, B, C, and D, starting in the southeast and moving clockwise.
-    
+
     Q-UUU-B/PP-L-SS
     '''
+
     def __init__(self):
 
         self.quarter = ""
@@ -123,6 +125,7 @@ class nts_system():
             seperator = "\n"
             return(seperator.join(printArray))
 
+
 if __name__ == "__main__":
     nts = nts_system()
     testcase = "C 26- f/ 93 -K- 11 "
@@ -130,4 +133,3 @@ if __name__ == "__main__":
     print(nts)
 
     print(nts.to_latlong())
-
