@@ -1,179 +1,87 @@
-#!/usr/bin/env python
-
 import math
+from typing import Union, Optional, Tuple
 
+class LatLongCoordinate:
+    """
+    Represents a point on the earth specified by Latitude and Longitude.
+    Handles DMS (Degree-Minute-Second) conversions and distance calculations.
+    """
 
-class latlong_coordinate():
-    '''
-    Latitude lines are parallel, but longitude lines are not parallel. The distance between two points that 
-    are separated by a fixed longitude depends on their latitude. Longitude varies from about 110 km (69 miles)
-    per degree at the equator to a few meters (or feet) per degree at the poles. The distance separating one 
-    degree of latitude is constant at about 110 km (69 miles)
-    To further divide degrees of latitude and longitude seconds and minutes are used:
-    1 degree = 60 minutes
-    1 minute = 60 seconds
-    '''
+    MIN_LAT = -90.0
+    MAX_LAT = 90.0
+    MIN_LON = -180.0
+    MAX_LON = 180.0
 
-    def __init__(self, *args, **kwargs):
-        '''
-        Latitude is specified in degrees within the range [-90, 90]. 
-        Longitude is specified in degrees within the range [-180, 180]. Latitude and Longitude values that fall outside the available range are clamped. 
-        '''
-        self.minLatitude = -90
-        self.maxLatitude = 90
-        self.minLongitude = -180
-        self.maxLongitude = 180
-        self.isNull = False
+    def __init__(self, latitude: Optional[float] = None, longitude: Optional[float] = None) -> None:
+        self.latitude = self._clamp(latitude, self.MIN_LAT, self.MAX_LAT) if latitude is not None else None
+        self.longitude = self._clamp(longitude, self.MIN_LON, self.MAX_LON) if longitude is not None else None
 
-        if len(args) == 0:
-            self.isNull = True
-            self.latitude = None
-            self.longitude = None
+    @classmethod
+    def from_dms(cls, lat_deg: float, lat_min: float, lat_sec: float = 0.0,
+                 lon_deg: float = 0.0, lon_min: float = 0.0, lon_sec: float = 0.0) -> 'LatLongCoordinate':
+        """Factory method to create a coordinate from Degrees, Minutes, Seconds."""
+        lat = cls._dms_to_decimal(lat_deg, lat_min, lat_sec)
+        lon = cls._dms_to_decimal(lon_deg, lon_min, lon_sec)
+        return cls(lat, lon)
 
-        elif len(args) == 2:
-            latitude = args[0]
-            longitude = args[1]
-            if latitude > self.maxLatitude:
-                self.latitude = self.maxLatitude
-            elif latitude < self.minLatitude:
-                self.latitude = self.minLatitude
-            else:
-                self.latitude = latitude
+    @staticmethod
+    def _dms_to_decimal(deg: float, minutes: float, seconds: float) -> float:
+        sign = -1 if deg < 0 else 1
+        return (abs(deg) + (minutes / 60.0) + (seconds / 3600.0)) * sign
 
-            if longitude > self.maxLongitude:
-                self.longitude = self.maxLongitude
-            elif longitude < self.minLongitude:
-                self.longitude = self.minLongitude
-            else:
-                self.longitude = longitude
+    @staticmethod
+    def _clamp(value: float, min_val: float, max_val: float) -> float:
+        return max(min_val, min(value, max_val))
 
-            # self.longitude = longitude % self.maxLongitude
+    @property
+    def is_valid(self) -> bool:
+        return self.latitude is not None and self.longitude is not None
 
-        elif len(args) == 4:
-            latDegrees = args[0]
-            latMinutes = args[1]
-            longDegrees = args[2]
-            longMinutes = args[3]
+    def relative_distance_to(self, other: 'LatLongCoordinate') -> float:
+        """Calculates Great Circle distance (Haversine approximation) in Radians."""
+        if not self.is_valid or not other.is_valid:
+            return float('inf')
 
-            if latDegrees > 0:
-                self.latitude = latDegrees + latMinutes / 60
-            else:
-                self.latitude = latDegrees - latMinutes / 60
+        lat1, lat2 = math.radians(self.latitude), math.radians(other.latitude)
+        d_lat = lat2 - lat1
+        d_lon = math.radians(other.longitude - self.longitude)
 
-            if longDegrees > 0:
-                self.longitude = longDegrees + longMinutes / 60
-            else:
-                self.longitude = longDegrees - longMinutes / 60
+        a = (math.sin(d_lat / 2) ** 2 +
+             math.cos(lat1) * math.cos(lat2) * math.sin(d_lon / 2) ** 2)
+        return 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
-        elif len(args) == 6:
-            latDegrees = args[0]
-            latMinutes = args[1]
-            latSeconds = args[2]
-            longDegrees = args[3]
-            longMinutes = args[4]
-            longSeconds = args[5]
+    def coordinates_from_distance(self, distance_km: float, bearing_rad: float) -> 'LatLongCoordinate':
+        """Calculates a new coordinate given a distance (km) and bearing (radians)."""
+        if not self.is_valid:
+            return LatLongCoordinate()
 
-            if latDegrees > 0:
-                self.latitude = latDegrees + \
-                    (latMinutes / 60 + latSeconds / 3600)
-            else:
-                self.latitude = latDegrees - \
-                    (latMinutes / 60 + latSeconds / 3600)
+        R = 6371.0  # Earth Radius in km
+        lat1 = math.radians(self.latitude)
+        lon1 = math.radians(self.longitude)
 
-            if longDegrees > 0:
-                self.longitude = longDegrees + \
-                    (longMinutes / 60 + longSeconds / 3600)
-            else:
-                self.longitude = longDegrees - \
-                    (longMinutes / 60 + longSeconds / 3600)
+        lat2 = math.asin(math.sin(lat1) * math.cos(distance_km / R) +
+                         math.cos(lat1) * math.sin(distance_km / R) * math.cos(bearing_rad))
 
-    # TODO: translate other methods from here:
-    # https://github.com/RaysceneNS/SurveyGridLibrary/blob/master/SurveyGridLibrary/LatLongCoordinate.cs
+        lon2 = lon1 + math.atan2(math.sin(bearing_rad) * math.sin(distance_km / R) * math.cos(lat1),
+                                 math.cos(distance_km / R) - math.sin(lat1) * math.sin(lat2))
 
-    def __eq__(self, other):
+        return LatLongCoordinate(math.degrees(lat2), math.degrees(lon2))
 
-        if isinstance(other, latlong_coordinate):
-            if not(self.isNull or other.isNull):
-                return ((self.latitude == other.latitude) and (self.longitude == other.longitude))
-        return False
+    def apply_correction(self, lat_factor: float, lon_factor: float) -> None:
+        if self.is_valid:
+            self.latitude /= lat_factor
+            self.longitude /= lon_factor
 
-    def __str__(self):
-        printString = ''
-        if not self.isNull:
-            printString = '{0:7.4f}, {1:7.4f}'.format(
-                self.latitude,
-                self.longitude
-            )
-        else:
-            printString = 'Null'
-        return(printString)
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, LatLongCoordinate):
+            return NotImplemented
+        if not self.is_valid or not other.is_valid:
+            return False
+        # Use epsilon for float comparison
+        return (math.isclose(self.latitude, other.latitude, abs_tol=1e-7) and
+                math.isclose(self.longitude, other.longitude, abs_tol=1e-7))
 
-    def relative_distance_to(self, other):
-        lat1 = self.latitude
-        lat2 = other.latitude
-        lon1 = self.longitude
-        lon2 = other.longitude
-
-        dLat = math.radians(lat2 - lat1)
-        dLon = math.radians(lon2 - lon1)
-
-        s1 = math.sin(dLat / 2)
-        s2 = math.sin(dLon / 2)
-
-        a = s1 * s1 + math.cos(math.radians(lat1)) * \
-            math.cos(math.radians(lat2)) * s2 * s2
-        c = math.atan2(math.sqrt(a), math.sqrt(1 - a))
-
-        return(c)
-
-    def coordinates_from_distance(self, distance, bearing):
-        '''
-        Given a distance, and bearing, 
-        the function will calculate the new coordinates
-        '''
-        # Radius of the Earth
-        earthRadius = 6371
-
-        latitudeRadians = math.radians(self.latitude)
-        longitudeRadians = math.radians(self.longitude)
-
-        # calculating new latitude and longitude
-        newLatitude = math.asin(
-            math.sin(latitudeRadians) *
-            math.cos(distance / earthRadius) +
-            math.cos(latitudeRadians) *
-            math.sin(distance / earthRadius) *
-            math.cos(bearing)
-        )
-
-        newLongitude = longitudeRadians + math.atan2(
-            math.sin(bearing) *
-            math.sin(distance / earthRadius) *
-            math.cos(latitudeRadians),
-            math.cos(distance / earthRadius) -
-            math.sin(latitudeRadians) *
-            math.sin(latitudeRadians)
-        )
-
-        newLatitude = math.degrees(newLatitude)
-        newLongitude = math.degrees(newLongitude)
-
-        return(latlong_coordinate(newLatitude, newLongitude))
-
-    def apply_correction(self, latitudeCorrection, longitudeCorrection):
-        self.latitude /= latitudeCorrection
-        self.longitude /= longitudeCorrection
-
-
-if __name__ == "__main__":
-    testLat = 23
-    testLong = 200
-
-    test2Lat = 23
-    test2Long = 200
-
-    test = latlong_coordinate(testLat, testLong)
-    test2 = latlong_coordinate(test2Lat, test2Long)
-    test3 = latlong_coordinate()
-    print(test2)
-    print(test == test2Lat)
+    def __str__(self) -> str:
+        if self.is_valid:
+            return f"{self.latitude:.5f}, {self.longitude:.5f}"
+        return "Invalid Coordinate"

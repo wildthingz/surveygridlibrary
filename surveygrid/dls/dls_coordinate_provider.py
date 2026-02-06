@@ -1,154 +1,76 @@
-#!/usr/bin/env python
-
 import zlib
 import numpy as np
-import pkgutil
-from surveygrid.latlong.latlong_corners import latlong_corners
-from surveygrid.latlong.latlong_coordinate import latlong_coordinate
+import importlib.resources
+from typing import Dict, Optional
+from surveygrid.latlong.latlong_coordinate import LatLongCoordinate
+from surveygrid.latlong.latlong_corners import LatLongCorners
 
+class DLSCoordinateProvider:
+    """
+    Loads compressed binary survey data for precise DLS lookups.
+    Uses lazy loading to avoid memory overhead until needed.
+    """
+    _CACHE: Dict[int, np.ndarray] = {}
+    BUFFER_SIZE = 1154
 
-class dls_coordinate_provider():
-    '''
-    This is the DLS survey coordinate provider.
-    '''
+    # Constants
+    SECTIONS_PER_TOWNSHIP = 36
+    CORNERS_PER_SECTION = 8  # 4 corners * 2 coords (lat/lon)
 
-    def __init__(self):
-        self._load_data()
+    def __init__(self) -> None:
+        # Defer loading until the first request
+        pass
 
-    def _load_data(self):
-        
-        # fileName = "coordinates.gz"
-        # with open(fileName, mode='rb') as binfile:
-        #     fileContent = binfile.read()
+    def _load_data(self) -> None:
+        if self._CACHE:
+            return
 
-        fileContent = pkgutil.get_data(__name__, "coordinates.gz")
-
-        inflated = zlib.decompress(fileContent, -15)
-        inflatedBytes = bytes(inflated)
-        self.offset = {}
-        buffSize = 1154
-        numBuffs = int(len(inflatedBytes) / buffSize)
-
-        for i in range(numBuffs):
-            tmp = inflatedBytes[i*buffSize:buffSize*(i+1)]
-            key = (tmp[1] << 8 | tmp[0])
-            township = np.frombuffer(tmp, dtype='float32', count=288, offset=2)
-            self.offset[key] = township
-
-    def township_markers(self, township, rnge, meridian):
-        '''
-        Returns a dictionary of sections and quarters based on a given township
-        '''
-
-        key = meridian << 13 | rnge << 7 | township
+        # Modern resource access using files() API (Python 3.9+)
         try:
-            townshipFloats = self.offset[key]
-        except KeyError:
-            raise KeyError(
-                'Could not find key {0:5d} in `coordinates.gz`'.format(key))
+            # Note: The package name must match the directory structure
+            # We look for 'coordinates.gz' inside the 'surveygrid.dls' package
+            ref = importlib.resources.files("surveygrid.dls").joinpath("coordinates.gz")
+            with ref.open("rb") as f:
+                raw_data = f.read()
+        except (ImportError, FileNotFoundError) as e:
+            # Chain the exception to preserve stack trace
+            raise FileNotFoundError("Could not load 'coordinates.gz' from surveygrid.dls package") from e
 
-        section = 0
-        corners = {}
-        for offset in range(0, 288, 8):
-            se = self._latlong_coordinate(townshipFloats, offset)
-            sw = self._latlong_coordinate(townshipFloats, offset + 2)
-            nw = self._latlong_coordinate(townshipFloats, offset + 4)
-            ne = self._latlong_coordinate(townshipFloats, offset + 6)
+        inflated = zlib.decompress(raw_data, -15)
 
-            corners[section] = latlong_corners(se, sw, nw, ne)
+        # Calculate number of records
+        count = len(inflated) // self.BUFFER_SIZE
+        view = memoryview(inflated)
 
-            section += 1
+        for i in range(count):
+            start = i * self.BUFFER_SIZE
+            # Key is first 2 bytes (little endian short)
+            chunk = view[start:start + self.BUFFER_SIZE]
+            key = chunk[0] | (chunk[1] << 8)
 
-        return corners
+            # Remaining is float32 array (288 floats)
+            self._CACHE[key] = np.frombuffer(chunk, dtype='float32', count=288, offset=2).copy()
 
-    def township_boundary(self, township, rnge, meridian):
-        '''
-        Returns the NW, NE, SW, SE corners of the township
+    def get_section_corners(self, section: int, township: int, rnge: int, meridian: int) -> LatLongCorners:
+        # Ensure data is loaded
+        if not self._CACHE:
+            self._load_data()
 
-        Asks the boundary provider for a list of sections that border this township
-        each township is numbered as:
-            31|32|33|34|35|36
-            30|29|28|27|26|25
-            19|20|21|22|23|24
-            18|17|16|15|14|13
-            07|08|09|10|11|12
-            06|05|04|03|02|01
-        looks at each coordinate pair until it finds ones that are the extreme corners
-        '''
+        # Create unique key for Township lookup
+        key = (meridian << 13) | (rnge << 7) | township
+        data = self._CACHE.get(key)
 
-        key = meridian << 13 | rnge << 7 | township
-        try:
-            townshipFloats = self.offset[key]
-        except KeyError:
-            raise KeyError(
-                'Could not find key {0:5d} in `coordinates.gz`'.format(key))
+        if data is None:
+            return LatLongCorners(LatLongCoordinate(), LatLongCoordinate(),
+                                  LatLongCoordinate(), LatLongCoordinate())
 
-        se = latlong_coordinate()
-        sw = latlong_coordinate()
-        ne = latlong_coordinate()
-        nw = latlong_coordinate()
+        # Offset math: (Section-1) * 8 floats per section
+        # Order in binary: SE, SW, NW, NE
+        base = (section - 1) * 8
 
-        for i in range(0, 144):
-            latitude = townshipFloats[2*i]
-            longitude = townshipFloats[2*i + 1]
+        se = LatLongCoordinate(float(data[base]), float(data[base+1]))
+        sw = LatLongCoordinate(float(data[base+2]), float(data[base+3]))
+        nw = LatLongCoordinate(float(data[base+4]), float(data[base+5]))
+        ne = LatLongCoordinate(float(data[base+6]), float(data[base+7]))
 
-            if latitude == 0 and longitude == 0:
-                continue
-
-            if se.isNull or latitude < se.latitude and longitude > se.longitude:
-                se = latlong_coordinate(latitude, longitude)
-            if sw.isNull or latitude < sw.latitude and longitude < sw.longitude:
-                sw = latlong_coordinate(latitude, longitude)
-            if ne.isNull or latitude > ne.latitude and longitude > ne.longitude:
-                ne = latlong_coordinate(latitude, longitude)
-            if nw.isNull or latitude > nw.latitude and longitude < nw.longitude:
-                nw = latlong_coordinate(latitude, longitude)
-
-        return latlong_corners(se, sw, nw, ne)
-
-    def boundary_marker(self, section, township, rnge, meridian):
-        '''
-        finds the boundary of a section in a township in the binary file
-        '''
-        key = meridian << 13 | rnge << 7 | township
-        try:
-            townshipFloats = self.offset[key]
-        except KeyError:
-            raise KeyError(
-                'Could not find key {0:5d} in `coordinates.gz`'.format(key))
-
-        offset = (section - 1) * 8
-
-        se = self._latlong_coordinate(townshipFloats, offset)
-        offset += 2
-
-        sw = self._latlong_coordinate(townshipFloats, offset)
-        offset += 2
-
-        nw = self._latlong_coordinate(townshipFloats, offset)
-        offset += 2
-
-        ne = self._latlong_coordinate(townshipFloats, offset)
-        offset += 2
-
-        return latlong_corners(se, sw, nw, ne)
-
-    @staticmethod
-    def _latlong_coordinate(townshipFloats, offset):
-        latitude = townshipFloats[offset]
-        longitude = townshipFloats[offset+1]
-
-        if latitude == 0 and longitude == 0:
-            coordinate = None
-        else:
-            coordinate = latlong_coordinate(latitude, longitude)
-        return coordinate
-
-
-if __name__ == "__main__":
-    test = dls_coordinate_provider()
-    markers = test.township_markers(1, 1, 1)
-    print(markers[22].count())
-
-    corners = test.boundary_marker(1, 1, 1, 1)
-    print(corners)
+        return LatLongCorners(se, sw, nw, ne)

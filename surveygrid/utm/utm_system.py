@@ -1,122 +1,83 @@
-#!/usr/bin/env python
-
 import re
-from surveygrid.utm.utm_system_converter import utm_system_converter
+from typing import Optional
+from surveygrid.utm.utm_system_converter import UTMSystemConverter
+from surveygrid.latlong.latlong_coordinate import LatLongCoordinate
 
-def num2string(num, placeholder):
-    lenDiff = placeholder - len(str(num))
-    if lenDiff < 0:
-        placeholder = len(str(num))
-        lenDiff = 0
-        # print("Warning: placeholder was smaller than the length of the number.")
-    return('0'*lenDiff+str(num))
+class UTMSystem:
+    """
+    Universal Transverse Mercator (UTM) coordinate.
+    Format: Zone Hemisphere Northing Easting
+    Example: 10N 6280800N 571842E
+    """
 
-class utm_system():
-    '''
-    The UTM coordinate system is a grid-based method for specifying coordinates. 
-    The UTM system divides the Earth into 60 zones, each based on the Transverse 
-    Mercator projection. Map projection in cartography is a way to present a 
-    two-dimensional curved surface on a plane, such as a normal map.
-    '''
-    def __init__(self):
+    # Regex handles:
+    # Group 1: Zone (1-60)
+    # Group 2: Hemisphere (N or S)
+    # Group 3: First Coordinate (with optional N/E/S/W suffix)
+    # Group 4: Second Coordinate (with optional N/E/S/W suffix)
+    _UTM_REGEX = re.compile(
+        r"^\s*(\d{1,2})\s*([NS])\s*(\d+(?:\.\d+)?[NESW]?)\s*(\d+(?:\.\d+)?[NESW]?)\s*$",
+        re.IGNORECASE
+    )
 
-        self.zone = 0
-        self.hemisphere = ""
-        self.northing = 0
-        self.easting = 0
+    def __init__(self) -> None:
+        self.zone: int = 0
+        self.hemisphere: str = "N"
+        self.northing: float = 0.0
+        self.easting: float = 0.0
+        self.converter = UTMSystemConverter()
 
-        self.num_data = 0
-        self.zones = []
-        self.hemispheres = []
-        self.northings = []
-        self.eastings = []
+    def parse(self, raw_input: str) -> None:
+        """Parses UTM string."""
+        clean = raw_input.upper().replace(";", " ").replace(",", " ").replace("-", " ").strip()
 
-        self.converter = utm_system_converter()
+        # 1. Regex Match
+        match = self._UTM_REGEX.match(clean)
 
-    def _parse_single(self, input, update=True):
-        input = input.upper()
-        input = input.replace(" ", "")
-        input = re.split(r'[;,-]\s*', input)
+        # 2. Fallback: Try handling "10 N ..." vs "10N ..." if regex failed on space
+        if not match:
+            # Try collapsing the first space if it exists "10 N" -> "10N"
+            collapsed = re.sub(r"^(\d{1,2})\s+([NS])", r"\1\2", clean)
+            match = self._UTM_REGEX.match(collapsed)
 
-        if input[0][-1] != "N" and input[0][-1] != "S":
-            try:
-                int(input[0][-1])
-                # print("Assuming Northern Hemisphere.")
-                zone = int(input[0])
-                hemisphere = "N"
-            except ValueError:
-                raise ValueError("Hemisphere should be either N or S.")
-        else:
-            hemisphere = input[0][-1]
-            zone = int(input[0][:-1])
+        if not match:
+            raise ValueError("Invalid UTM format. Expected: Zone[N/S] Easting Northing")
 
-        if zone < 1 or zone > 60:
-            raise ValueError("Zone should between 1 and 60.")
+        self.zone = int(match.group(1))
+        self.hemisphere = match.group(2)
 
-        if input[1][-1] == "N" and input[2][-1] == "E":
-            northing = int(input[1][:-1])
-            easting = int(input[2][:-1])
-        elif input[1][-1] == "E":
-            easting = int(input[1][:-1])
-            northing = int(input[2][:-1])
-        else:
-            raise ValueError("Formatting not correct!\nPlease follow this format: 12N-12324N-12345E")
+        raw_val_1 = match.group(3)
+        raw_val_2 = match.group(4)
 
-        if northing < 0 or northing > 10000000:
-            raise ValueError("Northing should be between 0 and 10000000.")
+        if not (1 <= self.zone <= 60):
+            raise ValueError("Zone must be 1-60")
 
-        if easting < 0 or easting > 10000000:
-            raise ValueError("Easting should be between 0 and 10000000.")
+        # 3. Coordinate Assignment
+        val_1 = self._parse_metric(raw_val_1)
+        val_2 = self._parse_metric(raw_val_2)
 
-        if update:
-            self.zone = zone
-            self.hemisphere = hemisphere
-            self.northing = northing
-            self.easting = easting
+        # Heuristic: If one is explicitly marked E/N, obey it.
+        # Otherwise, assume standard Easting then Northing order (E, N).
+        is_explicit = False
+        if 'E' in raw_val_1 or 'N' in raw_val_2:
+            self.easting = val_1
+            self.northing = val_2
+            is_explicit = True
+        elif 'N' in raw_val_1 or 'E' in raw_val_2:
+            self.northing = val_1
+            self.easting = val_2
+            is_explicit = True
 
-        return(zone, hemisphere, northing, easting)
+        if not is_explicit:
+            # Standard convention: Easting, Northing
+            self.easting = val_1
+            self.northing = val_2
 
-    def _parse_array(self, input):
-        pass
+    def _parse_metric(self, s: str) -> float:
+        return float(s.strip('NESW'))
 
-    def parse(self, input):
-        if isinstance(input, list):
-            self._parse_array(input)
-        else:
-            self._parse_single(input)
+    def to_latlong(self) -> LatLongCoordinate:
+        return self.converter.to_latlong(self)
 
-    def _get_single(self):
-        outputString = "{0:2s}{1:1s}-{2:8s}N-{3:8s}E".format(
-            num2string(self.zone, 2),
-            self.hemisphere,
-            num2string(self.northing, 8),
-            num2string(self.easting, 8)
-        )
-        return outputString
-
-    def _get_array(self):
-        return 0
-
-    def get(self):
-        if self.num_data == 0:
-            return(self._get_single())
-        return(self._get_array())
-
-    def to_latlong(self):
-        return(self.converter.to_latlong(self))
-
-    def __str__(self):
-        if self.num_data == 0:
-            return(self._get_single())
-        else:
-            printArray = self._get_array()
-            seperator = "\n"
-            return(seperator.join(printArray))
-
-
-if __name__ == "__main__":
-    testcase = "10-571842E; 6280800N"
-
-    utm = utm_system()
-    utm.parse(testcase)
-    print(utm)
+    def __str__(self) -> str:
+        return f"{self.zone:02d}{self.hemisphere} {self.easting:.0f}E {self.northing:.0f}N"
