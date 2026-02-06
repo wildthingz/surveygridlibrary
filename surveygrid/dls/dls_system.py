@@ -36,6 +36,9 @@ class DLSSystem:
     def __str__(self) -> str:
         return self._get_single(format=2)
 
+    def __repr__(self) -> str:
+        return f"<DLSSystem: {self.__str__()}>"
+
     # --- Internal Logic ---
 
     def _parse_single(self, input_str: str) -> None:

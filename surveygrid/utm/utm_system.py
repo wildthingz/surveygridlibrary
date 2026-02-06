@@ -15,8 +15,9 @@ class UTMSystem:
     # Group 2: Hemisphere (N or S)
     # Group 3: First Coordinate (with optional N/E/S/W suffix)
     # Group 4: Second Coordinate (with optional N/E/S/W suffix)
+    # Changed \s* to \s+ between groups to enforce separation and prevent splitting single numbers
     _UTM_REGEX = re.compile(
-        r"^\s*(\d{1,2})\s*([NS])\s*(\d+(?:\.\d+)?[NESW]?)\s*(\d+(?:\.\d+)?[NESW]?)\s*$",
+        r"^\s*(\d{1,2})\s*([NS])\s+(\d+(?:\.\d+)?[NESW]?)\s+(\d+(?:\.\d+)?[NESW]?)\s*$",
         re.IGNORECASE
     )
 
@@ -57,7 +58,7 @@ class UTMSystem:
         val_2 = self._parse_metric(raw_val_2)
 
         # Heuristic: If one is explicitly marked E/N, obey it.
-        # Otherwise, assume standard Easting then Northing order (E, N).
+        # Otherwise, assume standard Northing then Easting order (N, E) based on Docstring format.
         is_explicit = False
         if 'E' in raw_val_1 or 'N' in raw_val_2:
             self.easting = val_1
@@ -69,9 +70,10 @@ class UTMSystem:
             is_explicit = True
 
         if not is_explicit:
-            # Standard convention: Easting, Northing
-            self.easting = val_1
-            self.northing = val_2
+            # Standard convention for this library: Northing, Easting
+            # (Note: Standard map convention is often Easting, Northing, but this lib uses N, E)
+            self.northing = val_1
+            self.easting = val_2
 
     def _parse_metric(self, s: str) -> float:
         return float(s.strip('NESW'))
@@ -81,3 +83,6 @@ class UTMSystem:
 
     def __str__(self) -> str:
         return f"{self.zone:02d}{self.hemisphere} {self.easting:.0f}E {self.northing:.0f}N"
+
+    def __repr__(self) -> str:
+        return f"<UTMSystem: {self.__str__()}>"

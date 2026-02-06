@@ -67,17 +67,20 @@ class NTSSystemConverter:
             lng += b_off[1] * self.BLOCK_W
 
             # Unit Calculation (10x10 grid)
-            # Units count 1-10 (row 1), 11-20 (row 2)... snake or standard? 
-            # Original code implies standard left-to-right rows bottom-up
-            # Correction: NTS units are right-to-left in rows?
-            # Reusing original logic:
-            y_idx = math.ceil((nts.unit - 10.5) / 10.0) # Approx logic from original
-            # Let's fix the math to be precise:
-            # Units 1-10 are bottom row. 1 is Eastmost (Right), 10 is Westmost (Left)
-            # Actually, standard NTS unit 1 is SouthEast corner of block.
-
+            # Units are 1-100.
+            # Row 0 (Bottom): 1 (East) to 10 (West)
+            # Row 1: 11 (West) to 20 (East) - Snaking pattern
             row = (nts.unit - 1) // 10
             col = (nts.unit - 1) % 10
+
+            # If row is odd (1, 3, 5...), the order reverses (West to East).
+            # Since 'col' 0 represents the Easternmost column in our math
+            # (because we add to longitude magnitude to go West),
+            # Row 0 (1-10): Unit 1 -> col 0, Unit 10 -> col 9.
+            # Row 1 (11-20): Unit 11 is above Unit 10 (West edge), so it needs col 9.
+            #                Unit 20 is above Unit 1 (East edge), so it needs col 0.
+            if row % 2 == 1:
+                col = 9 - col
 
             lat += row * self.UNIT_H
             lng += col * self.UNIT_W

@@ -64,16 +64,22 @@ def test_unit_orientation():
 
 def test_row_stacking():
     # Verify BC Petroleum Grid row stacking
-    # Unit 1 is SE, Unit 11 is directly North of Unit 1
+    # NTS Grid Snakes:
+    # Row 1 (1-10): East to West
+    # Row 2 (11-20): West to East
+    # Therefore:
+    # Unit 1 (SE) is stacked with Unit 20 (SE).
+    # Unit 10 (SW) is stacked with Unit 11 (SW).
+
     nts = NTSSystem()
 
     nts.parse("A 1-A/93-A-1")
     u1 = nts.to_latlong()
 
-    nts.parse("A 11-A/93-A-1")
-    u11 = nts.to_latlong()
+    nts.parse("A 20-A/93-A-1")
+    u20 = nts.to_latlong()
 
     # Latitude should increase (Go North)
-    assert u11.latitude > u1.latitude
+    assert u20.latitude > u1.latitude
     # Longitude should be roughly the same (Stacked)
-    assert abs(u11.longitude - u1.longitude) < 0.05
+    assert abs(u20.longitude - u1.longitude) < 0.05

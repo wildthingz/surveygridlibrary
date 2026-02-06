@@ -85,3 +85,8 @@ class LatLongCoordinate:
         if self.is_valid:
             return f"{self.latitude:.5f}, {self.longitude:.5f}"
         return "Invalid Coordinate"
+
+    def __repr__(self) -> str:
+        if self.is_valid:
+            return f"<LatLongCoordinate: {self.latitude:.6f}, {self.longitude:.6f}>"
+        return "<LatLongCoordinate: Invalid>"

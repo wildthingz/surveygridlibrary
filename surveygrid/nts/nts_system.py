@@ -60,3 +60,6 @@ class NTSSystem:
     def __str__(self) -> str:
         return (f"{self.quarter} {_pad(self.unit, 3)}-{self.block}/"
                 f"{_pad(self.series, 3)}-{self.area}-{_pad(self.sheet, 2)}")
+
+    def __repr__(self) -> str:
+        return f"<NTSSystem: {self.__str__()}>"
