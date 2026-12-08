@@ -67,3 +67,33 @@ def test_conversion_far_north():
     assert coord.is_valid
     # Latitude increases with township
     assert coord.latitude > 58.0
+def _to_latlong(s):
+    dls = DLSSystem()
+    dls.parse(s)
+    return dls.to_latlong()
+
+def test_readme_example_uses_survey_data():
+    # LSD 4 centre: 1/8 in from the SW corner of section 11-82-4W6 in coordinates.gz
+    c = _to_latlong("04-11-082-04W6")
+    assert c.latitude == pytest.approx(56.08892, abs=0.0005)
+    assert c.longitude == pytest.approx(-118.51938, abs=0.0005)
+
+def test_lsd_position_in_section():
+    lsd1, lsd4, lsd16 = (_to_latlong(f"{n}-11-082-04W6") for n in (1, 4, 16))
+    assert lsd1.longitude > lsd4.longitude              # LSD 1 is SE, LSD 4 is SW
+    assert lsd16.latitude > lsd1.latitude + 0.005       # LSD 16 is NE, ~600 m north of LSD 1
+    ne = _to_latlong("NE-11-082-04W6")                  # quarter centre sits between LSDs
+    assert lsd1.latitude < ne.latitude < lsd16.latitude
+
+def test_missing_section_raises():
+    # Section exists in the file as all-zero padding
+    with pytest.raises(ValueError, match="not in the survey data"):
+        _to_latlong("01-01-010-01W1")
+
+def test_missing_meridian_raises_valueerror():
+    with pytest.raises(ValueError):
+        DLSSystem().parse("04-11-082-04-")
+
+def test_bad_lsd_reports_lsd_error():
+    with pytest.raises(ValueError, match="Legal sub division"):
+        DLSSystem().parse("99-11-082-04W6")

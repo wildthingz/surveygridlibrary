@@ -22,6 +22,7 @@ class DLSSystem:
         self.meridian: int = 0
         self.direction: str = ""
         self.quarter: str = ""
+        self.quarter_only: bool = False  # True when input gave a quarter (NE...) rather than an LSD
 
         self.converter = DLSSystemConverter()
 
@@ -54,15 +55,16 @@ class DLSSystem:
             raise ValueError(f"Invalid DLS format: {input_str}")
 
         # 1. LSD or Quarter
-        try:
+        quarter_only = not parts[0].isdigit()
+        if quarter_only:
+            # Handle "NW", "SE", etc.
+            quarter = parts[0]
+            legal_subdivision = self._quarter_to_lsd(quarter)
+        else:
             legal_subdivision = int(parts[0])
             if not 1 <= legal_subdivision <= 16:
                 raise ValueError("Legal sub division must be in the range 1-16")
             quarter = self.quarter_switch(legal_subdivision)
-        except ValueError:
-            # Handle "NW", "SE", etc.
-            quarter = parts[0]
-            legal_subdivision = self._quarter_to_lsd(quarter)
 
         # 2. Geometry
         section = int(parts[1])
@@ -71,6 +73,8 @@ class DLSSystem:
 
         # 3. Meridian
         meridian_part = parts[4]
+        if len(meridian_part) < 2:
+            raise ValueError(f"Invalid DLS meridian: {input_str}")
         direction = meridian_part[0]
         meridian = int(meridian_part[1:])
 
@@ -82,6 +86,7 @@ class DLSSystem:
         self.range_val = range_val
         self.meridian = meridian
         self.quarter = quarter
+        self.quarter_only = quarter_only
         self.direction = direction
 
     def _validate_components(self, sec, twp, rng, mer, direction):
