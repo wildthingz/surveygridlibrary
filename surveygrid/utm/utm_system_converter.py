@@ -49,6 +49,6 @@ class UTMSystemConverter:
             lat_deg = -lat_deg
 
         central_lon = -183.0 + (6.0 * utm.zone)
-        lon_deg = central_lon + math.degrees(lon_offset)
+        lon_deg = (central_lon + math.degrees(lon_offset) + 180.0) % 360.0 - 180.0  # wrap across the antimeridian (zones 1 and 60)
 
         return LatLongCoordinate(lat_deg, lon_deg)

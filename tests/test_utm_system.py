@@ -75,3 +75,11 @@ def test_matches_pyproj():
     c = _to_latlong("10U 5459000 499000")
     assert c.latitude == pytest.approx(lat, abs=1e-5)
     assert c.longitude == pytest.approx(lon, abs=1e-5)
+
+
+def test_zone_60_wraps_across_antimeridian():
+    # 760 km easting in zone 60 is east of 180°, i.e. about -179.02 (pyproj).
+    utm = UTMSystem()
+    utm.parse("60N 6000000 760000")
+    coord = utm.to_latlong()
+    assert abs(coord.longitude - (-179.02469)) < 1e-4
