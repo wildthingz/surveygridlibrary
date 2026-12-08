@@ -8,9 +8,10 @@ def _pad(num: int, length: int) -> str:
 
 class NTSSystem:
     """
-    National Topographic System (NTS) location.
-    Format: Quarter Unit-Block/Series-Area-Sheet
-    Example: C 26-F/93-K-11
+    BC-style National Topographic System location:
+    quarter unit-block/series-area-sheet, e.g. "C 26-F/93-K-11".
+    Only series in NTSSystemConverter.LAT_SERIES are supported.
+    to_latlong() returns the centre of the quarter-unit.
     """
 
     _NTS_REGEX = re.compile(

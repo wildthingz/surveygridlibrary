@@ -6,8 +6,8 @@ from surveygrid.latlong.latlong_coordinate import LatLongCoordinate
 class UTMSystem:
     """
     Universal Transverse Mercator (UTM) coordinate.
-    Format: Zone Band Northing Easting
-    Example: 10U 6280800N 571842E
+    Format: ZoneBand Northing Easting, e.g. "10U 5459000 499000";
+    N/E suffixes ("10U 499000E 5459000N") override the order.
 
     The letter is a latitude band (C-X, no I/O): C-M are southern, N-X northern.
     So "10S" is band S (32-40N, northern), not "south"; Sydney is "56H".

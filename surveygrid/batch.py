@@ -25,7 +25,10 @@ class Result(NamedTuple):
 
 
 def detect(ref: str) -> str:
-    """Return "DLS", "NTS" or "UTM" for ref; ValueError if no system or more than one matches."""
+    """Return "DLS", "NTS" or "UTM" for ref, e.g. detect("10U 5459000 499000") == "UTM".
+
+    ValueError if no system or more than one matches.
+    """
     ref = ref.strip()
     matches = [name for name, shape in _SHAPES.items() if shape.search(ref)]
     if len(matches) != 1:
@@ -34,7 +37,7 @@ def detect(ref: str) -> str:
 
 
 def convert(ref: str, system: Optional[str] = None) -> LatLongCoordinate:
-    """Convert one survey reference to a LatLongCoordinate.
+    """Convert one survey reference to a LatLongCoordinate, e.g. convert("04-11-082-04W6").
 
     system is "dls", "nts" or "utm" (any case). When None, it is detected from
     the string; detection raises ValueError if zero or several systems match.
@@ -53,6 +56,7 @@ def convert(ref: str, system: Optional[str] = None) -> LatLongCoordinate:
 
 def convert_many(refs: Iterable[str], system: Optional[str] = None) -> Iterator[Result]:
     """Convert many references lazily, yielding one Result per input, in order.
+    Example: convert_many(["04-11-082-04W6", "C 26-F/93-K-11"]).
 
     A bad row never stops the batch: its Result has error set and
     latitude/longitude None. Whitespace around each reference is ignored; a

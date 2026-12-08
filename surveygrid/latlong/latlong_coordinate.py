@@ -3,7 +3,8 @@ from typing import Optional
 
 class LatLongCoordinate:
     """
-    Represents a point on the earth specified by Latitude and Longitude.
+    A point in decimal degrees, e.g. LatLongCoordinate(56.0889, -118.5194).
+    Raises ValueError if latitude is outside -90..90 or longitude outside -180..180.
     """
 
     MIN_LAT = -90.0

@@ -3,7 +3,10 @@ from surveygrid.latlong.latlong_coordinate import LatLongCoordinate
 
 class DLSSystem:
     """
-    Represents a single Dominion Land Survey (DLS) location.
+    A Dominion Land Survey location: LSD-section-township-range-meridian, e.g.
+    "04-11-082-04W6" or quarter form "NE-11-082-04W6". West meridians 1-6 only.
+    to_latlong() returns the LSD (or quarter) centre from the bundled section
+    corners; ValueError if the section is not in the survey data.
 
     Attributes:
         legal_subdivision (int): 1-16
