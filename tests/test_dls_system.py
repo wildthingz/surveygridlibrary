@@ -198,3 +198,10 @@ def test_neighbouring_sections_share_edges():
     assert s1.sw.longitude < s1.se.longitude and s1.sw.latitude < s1.nw.latitude  # corner order SE, SW, NW, NE
     assert "NW:" in str(s1)
 
+
+
+@pytest.mark.parametrize("raw", ["04-11-082-04W6\n", "\t04-11-082-04W6\r\n", "04-11-082-04 W6M\t"])
+def test_parse_ignores_tabs_and_newlines(raw):
+    dls = DLSSystem()
+    dls.parse(raw)
+    assert (dls.legal_subdivision, dls.section, dls.township, dls.range_val, dls.meridian) == (4, 11, 82, 4, 6)

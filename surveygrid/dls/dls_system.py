@@ -44,7 +44,7 @@ class DLSSystem:
 
     def _parse_single(self, input_str: str) -> None:
         # Normalize: "04-11-082-04 W6M" -> "04-11-082-04W6"
-        clean = input_str.upper().replace(" ", "").replace("M", "")
+        clean = "".join(input_str.upper().split()).replace("M", "")  # drop all whitespace, incl. tabs/newlines from files
 
         # Ensure dash before meridian: "04W6" -> "04-W6"
         if '-' not in clean[-3:]:
