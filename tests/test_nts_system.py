@@ -35,53 +35,73 @@ def test_parse_invalid(invalid_input):
     with pytest.raises(ValueError):
         nts.parse(invalid_input)
 
-# --- Conversion Tests ---
-
-def test_conversion_valid():
+def test_str_round_trips():
     nts = NTSSystem()
     nts.parse("C 26-F/93-K-11")
-    coord = nts.to_latlong()
+    assert str(nts) == "C 026-F/093-K-11"
+    assert repr(nts) == "<NTSSystem: C 026-F/093-K-11>"
+    again = NTSSystem()
+    again.parse(str(nts))
+    assert str(again) == str(nts)
 
-    assert coord.is_valid
-    # Basic sanity check for Canada coordinates
-    assert 40.0 < coord.latitude < 85.0
-    assert -142.0 < coord.longitude < -50.0
+# --- Geometry checks ---
+# Every NTS level is a grid numbered from the SE corner, snaking westwards then back east.
 
-def test_unit_orientation():
-    # Verify BC Petroleum Grid direction
-    # Unit 1 is SE, Unit 10 is SW.
-    # Therefore, Unit 1 should be East of Unit 10.
+def _snake(i, width):
+    """(row from south, column from east) of the i-th cell (0-based)."""
+    row, col = divmod(i, width)
+    return row, (col if row % 2 == 0 else width - 1 - col)
+
+BASE = {"quarter": "A", "unit": 1, "block": "A", "series": 93, "area": "A", "sheet": 1}
+
+def _point(**kw):
+    f = {**BASE, **kw}
     nts = NTSSystem()
+    nts.parse(f"{f['quarter']} {f['unit']}-{f['block']}/{f['series']}-{f['area']}-{f['sheet']}")
+    return nts.to_latlong()
 
-    nts.parse("A 1-A/93-A-1")
-    u1 = nts.to_latlong()
+# (field, values in numbering order, grid width, cell height deg, cell width deg)
+LEVELS = [
+    ("area", "ABCDEFGHIJKLMNOP", 4, 1, 2),
+    ("sheet", range(1, 17), 4, 1 / 4, 1 / 2),        # 15' x 30'
+    ("block", "ABCDEFGHIJKL", 4, 1 / 12, 1 / 8),     # 5' x 7.5'
+    ("unit", range(1, 101), 10, 1 / 120, 1 / 80),    # 30" x 45"
+    ("quarter", "ABCD", 2, 1 / 240, 1 / 160),
+]
 
-    nts.parse("A 10-A/93-A-1")
-    u10 = nts.to_latlong()
+@pytest.mark.parametrize("field, value, row, col, dlat, dlon", [
+    (field, v, *_snake(i, width), dlat, dlon)
+    for field, values, width, dlat, dlon in LEVELS
+    for i, v in enumerate(values)
+])
+def test_each_level_steps_by_its_cell_size(field, value, row, col, dlat, dlon):
+    base, p = _point(), _point(**{field: value})
+    assert p.latitude - base.latitude == pytest.approx(row * dlat, abs=1e-9)
+    assert p.longitude - base.longitude == pytest.approx(-col * dlon, abs=1e-9)  # west is negative
 
-    assert u1.is_valid and u10.is_valid
-    # In western hemisphere, smaller absolute longitude is East.
-    # e.g. -120 is East of -121.
-    assert u1.longitude > u10.longitude
+# SE corner (lat N, lon W) of each series, from the NTS index.
+SERIES_SE = {82: (48, 112), 83: (52, 112), 92: (48, 120), 93: (52, 120), 94: (56, 120),
+             102: (48, 128), 103: (52, 128), 104: (56, 128), 114: (56, 136)}
 
-def test_row_stacking():
-    # Verify BC Petroleum Grid row stacking
-    # NTS Grid Snakes:
-    # Row 1 (1-10): East to West
-    # Row 2 (11-20): West to East
-    # Therefore:
-    # Unit 1 (SE) is stacked with Unit 20 (SE).
-    # Unit 10 (SW) is stacked with Unit 11 (SW).
+@pytest.mark.parametrize("series, se", SERIES_SE.items())
+def test_point_is_centre_of_quarter_unit(series, se):
+    p = _point(series=series)
+    assert p.latitude == pytest.approx(se[0] + 1 / 480, abs=1e-9)
+    assert p.longitude == pytest.approx(-(se[1] + 1 / 320), abs=1e-9)
 
-    nts = NTSSystem()
+def test_every_series_in_table_is_tested():
+    from surveygrid.nts.nts_system_converter import NTSSystemConverter
+    assert set(NTSSystemConverter.LAT_SERIES) == set(SERIES_SE)
 
-    nts.parse("A 1-A/93-A-1")
-    u1 = nts.to_latlong()
-
-    nts.parse("A 20-A/93-A-1")
-    u20 = nts.to_latlong()
-
-    # Latitude should increase (Go North)
-    assert u20.latitude > u1.latitude
-    # Longitude should be roughly the same (Stacked)
-    assert abs(u20.longitude - u1.longitude) < 0.05
+@pytest.mark.parametrize("series, area, sw_lat, sw_lon", [
+    (92, "G", 49, -124),   # 92G Vancouver: 49-50N, 122-124W
+    (93, "K", 54, -126),   # 93K Fort Fraser: 54-55N, 124-126W
+    (82, "J", 50, -116),   # 82J Kananaskis Lakes: 50-51N, 114-116W
+])
+def test_known_map_areas(series, area, sw_lat, sw_lon):
+    # The SE-most and NW-most points of a map area stay inside its 1 x 2 degree box.
+    se_most = _point(series=series, area=area)
+    nw_most = _point(series=series, area=area, sheet=13, block="L", unit=91, quarter="C")
+    for p in (se_most, nw_most):
+        assert sw_lat < p.latitude < sw_lat + 1
+        assert sw_lon < p.longitude < sw_lon + 2

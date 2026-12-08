@@ -21,6 +21,9 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+test = ["pytest", "pyproj"]
+
 [project.urls]
 "Homepage" = "https://gitlab.com/hateaf/surveygridlibrary"
 "Bug Tracker" = "https://gitlab.com/hateaf/surveygridlibrary/-/issues"
