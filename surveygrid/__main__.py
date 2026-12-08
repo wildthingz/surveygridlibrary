@@ -9,37 +9,22 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--dls", help="DLS string (e.g., '04-11-082-04W6')")
     group.add_argument("--nts", help="NTS string (e.g., 'C 26-F/93-K-11')")
-    group.add_argument("--utm", help="UTM string (e.g., '10N 6280800 571842')")
+    group.add_argument("--utm", help="UTM string (e.g., '10U 6280800 571842')")
 
     parser.add_argument("--json", action="store_true", help="Output results in JSON format")
 
     args = parser.parse_args()
 
-    system_type = ""
-    input_str = ""
+    systems = {"dls": DLSSystem, "nts": NTSSystem, "utm": UTMSystem}
+    key = next(k for k in systems if getattr(args, k) is not None)
+    input_str = getattr(args, key)
+    system_type = key.upper()
 
     try:
-        if args.dls:
-            system = DLSSystem()
-            system.parse(args.dls)
-            system_type = "DLS"
-            input_str = args.dls
-            if not args.json:
-                print(f"DLS: {args.dls}")
-        elif args.nts:
-            system = NTSSystem()
-            system.parse(args.nts)
-            system_type = "NTS"
-            input_str = args.nts
-            if not args.json:
-                print(f"NTS: {args.nts}")
-        elif args.utm:
-            system = UTMSystem()
-            system.parse(args.utm)
-            system_type = "UTM"
-            input_str = args.utm
-            if not args.json:
-                print(f"UTM: {args.utm}")
+        system = systems[key]()
+        system.parse(input_str)
+        if not args.json:
+            print(f"{system_type}: {input_str}")
 
         coord = system.to_latlong()
 

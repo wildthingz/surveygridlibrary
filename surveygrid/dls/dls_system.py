@@ -1,4 +1,3 @@
-from typing import Union
 from surveygrid.dls.dls_system_converter import DLSSystemConverter
 from surveygrid.latlong.latlong_coordinate import LatLongCoordinate
 
@@ -35,7 +34,8 @@ class DLSSystem:
         return self.converter.to_latlong(self)
 
     def __str__(self) -> str:
-        return self._get_single(format=2)
+        return (f"{self.legal_subdivision}-{self.section}-{self.township}-"
+                f"{self.range_val}-{self.direction}{self.meridian}")
 
     def __repr__(self) -> str:
         return f"<DLSSystem: {self.__str__()}>"
@@ -96,23 +96,6 @@ class DLSSystem:
         if not 1 <= mer <= 6: raise ValueError("Meridian must be 1-6")
         if direction == 'E': raise ValueError("East Meridian is not supported.")
         if direction != 'W': raise ValueError("Direction must be 'W'")
-
-    def _get_single(self, format: int = 2) -> str:
-        if format == 1:
-            return "{0:2s}-{1:2s}-{2:3s}-{3:2s}-{4:1s}{5:1s}".format(
-                self._pad(self.legal_subdivision, 2),
-                self._pad(self.section, 2),
-                self._pad(self.township, 3),
-                self._pad(self.range_val, 2),
-                self.direction,
-                str(self.meridian)
-            )
-        return (f"{self.legal_subdivision}-{self.section}-{self.township}-"
-                f"{self.range_val}-{self.direction}{self.meridian}")
-
-    @staticmethod
-    def _pad(num: int, length: int) -> str:
-        return str(num).zfill(length)
 
     @staticmethod
     def quarter_switch(legal_subdivision: int) -> str:
