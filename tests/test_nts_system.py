@@ -26,6 +26,8 @@ def test_parse_valid(input_str, expected):
     "C 26-F/200-K-11",  # Invalid Series (>144)
     "C 26-F/93-Z-11",   # Invalid Area (Z)
     "C 26-F/93-K-20",   # Invalid Sheet (>16)
+    "C 26-F/84-K-11",   # Series in range but not in the lookup table
+    "C 26-F/93-K-111",  # Trailing junk (used to parse as sheet 11)
     "NotAnNTSString",
 ])
 def test_parse_invalid(invalid_input):
