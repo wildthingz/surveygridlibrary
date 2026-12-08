@@ -190,7 +190,7 @@ pip install -e ".[test]"   # pytest, pyproj
 pytest
 ```
 
-The pyproj cross-checks are skipped if pyproj isn't installed. CI runs on Python 3.9-3.13 (`.github/workflows/test.yml`).
+The pyproj cross-checks are skipped if pyproj isn't installed. CI runs on Python 3.9-3.14 (`.github/workflows/test.yml`).
 
 ## Attribution
 
