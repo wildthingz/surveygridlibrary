@@ -8,9 +8,10 @@ def _pad(num: int, length: int) -> str:
 
 class NTSSystem:
     """
-    National Topographic System (NTS) location.
-    Format: Quarter Unit-Block/Series-Area-Sheet
-    Example: C 26-F/93-K-11
+    BC-style National Topographic System location:
+    quarter unit-block/series-area-sheet, e.g. "C 26-F/93-K-11".
+    Only series in NTSSystemConverter.LAT_SERIES are supported.
+    to_latlong() returns the centre of the quarter-unit.
     """
 
     _NTS_REGEX = re.compile(
@@ -30,12 +31,12 @@ class NTSSystem:
     def parse(self, raw_input: str) -> None:
         """Parses a standard NTS string."""
         clean_input = raw_input.upper().strip()
-        match = self._NTS_REGEX.match(clean_input)
+        match = self._NTS_REGEX.fullmatch(clean_input)
 
         if not match:
             # Fallback: remove all spaces and try again
             clean_input = clean_input.replace(" ", "")
-            match = self._NTS_REGEX.match(clean_input)
+            match = self._NTS_REGEX.fullmatch(clean_input)
 
             if not match:
                 raise ValueError(f"Invalid NTS format: {raw_input}")
@@ -51,7 +52,8 @@ class NTSSystem:
 
     def _validate(self) -> None:
         if not (1 <= self.unit <= 100): raise ValueError("Unit must be 1-100")
-        if not (82 <= self.series <= 144): raise ValueError("Series must be 82-144")
+        if self.series not in NTSSystemConverter.LAT_SERIES:
+            raise ValueError(f"Series must be one of {sorted(NTSSystemConverter.LAT_SERIES)}")
         if not (1 <= self.sheet <= 16): raise ValueError("Sheet must be 1-16")
 
     def to_latlong(self) -> LatLongCoordinate:

@@ -11,9 +11,9 @@ class UTMSystemConverter:
         northing = float(utm.northing)
         easting = float(utm.easting)
 
-        # When converting FROM UTM, we need to know if the northing is relative to
-        # the equator (N) or the false northing offset (S).
-        if utm.hemisphere == "S":
+        # Bands C-M are southern: northing is measured from a 10,000 km false northing.
+        south = utm.hemisphere < "N"
+        if south:
             northing = UTM_FALSE_NORTHING_S - northing
 
         x = easting - UTM_FALSE_EASTING
@@ -45,10 +45,10 @@ class UTMSystemConverter:
         lat_deg = math.degrees(phi)
 
         # Correct latitude sign for Southern Hemisphere
-        if utm.hemisphere == "S":
+        if south:
             lat_deg = -lat_deg
 
         central_lon = -183.0 + (6.0 * utm.zone)
-        lon_deg = central_lon + math.degrees(lon_offset)
+        lon_deg = (central_lon + math.degrees(lon_offset) + 180.0) % 360.0 - 180.0  # wrap across the antimeridian (zones 1 and 60)
 
         return LatLongCoordinate(lat_deg, lon_deg)

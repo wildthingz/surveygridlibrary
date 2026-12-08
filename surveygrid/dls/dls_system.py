@@ -1,10 +1,12 @@
-from typing import Union
 from surveygrid.dls.dls_system_converter import DLSSystemConverter
 from surveygrid.latlong.latlong_coordinate import LatLongCoordinate
 
 class DLSSystem:
     """
-    Represents a single Dominion Land Survey (DLS) location.
+    A Dominion Land Survey location: LSD-section-township-range-meridian, e.g.
+    "04-11-082-04W6" or quarter form "NE-11-082-04W6". West meridians 1-6 only.
+    to_latlong() returns the LSD (or quarter) centre from the bundled section
+    corners; ValueError if the section is not in the survey data.
 
     Attributes:
         legal_subdivision (int): 1-16
@@ -22,6 +24,7 @@ class DLSSystem:
         self.meridian: int = 0
         self.direction: str = ""
         self.quarter: str = ""
+        self.quarter_only: bool = False  # True when input gave a quarter (NE...) rather than an LSD
 
         self.converter = DLSSystemConverter()
 
@@ -34,7 +37,8 @@ class DLSSystem:
         return self.converter.to_latlong(self)
 
     def __str__(self) -> str:
-        return self._get_single(format=2)
+        return (f"{self.legal_subdivision}-{self.section}-{self.township}-"
+                f"{self.range_val}-{self.direction}{self.meridian}")
 
     def __repr__(self) -> str:
         return f"<DLSSystem: {self.__str__()}>"
@@ -43,7 +47,7 @@ class DLSSystem:
 
     def _parse_single(self, input_str: str) -> None:
         # Normalize: "04-11-082-04 W6M" -> "04-11-082-04W6"
-        clean = input_str.upper().replace(" ", "").replace("M", "")
+        clean = "".join(input_str.upper().split()).replace("M", "")  # drop all whitespace, incl. tabs/newlines from files
 
         # Ensure dash before meridian: "04W6" -> "04-W6"
         if '-' not in clean[-3:]:
@@ -54,15 +58,16 @@ class DLSSystem:
             raise ValueError(f"Invalid DLS format: {input_str}")
 
         # 1. LSD or Quarter
-        try:
+        quarter_only = not parts[0].isdigit()
+        if quarter_only:
+            # Handle "NW", "SE", etc.
+            quarter = parts[0]
+            legal_subdivision = self._quarter_to_lsd(quarter)
+        else:
             legal_subdivision = int(parts[0])
             if not 1 <= legal_subdivision <= 16:
                 raise ValueError("Legal sub division must be in the range 1-16")
             quarter = self.quarter_switch(legal_subdivision)
-        except ValueError:
-            # Handle "NW", "SE", etc.
-            quarter = parts[0]
-            legal_subdivision = self._quarter_to_lsd(quarter)
 
         # 2. Geometry
         section = int(parts[1])
@@ -71,6 +76,8 @@ class DLSSystem:
 
         # 3. Meridian
         meridian_part = parts[4]
+        if len(meridian_part) < 2:
+            raise ValueError(f"Invalid DLS meridian: {input_str}")
         direction = meridian_part[0]
         meridian = int(meridian_part[1:])
 
@@ -82,6 +89,7 @@ class DLSSystem:
         self.range_val = range_val
         self.meridian = meridian
         self.quarter = quarter
+        self.quarter_only = quarter_only
         self.direction = direction
 
     def _validate_components(self, sec, twp, rng, mer, direction):
@@ -91,23 +99,6 @@ class DLSSystem:
         if not 1 <= mer <= 6: raise ValueError("Meridian must be 1-6")
         if direction == 'E': raise ValueError("East Meridian is not supported.")
         if direction != 'W': raise ValueError("Direction must be 'W'")
-
-    def _get_single(self, format: int = 2) -> str:
-        if format == 1:
-            return "{0:2s}-{1:2s}-{2:3s}-{3:2s}-{4:1s}{5:1s}".format(
-                self._pad(self.legal_subdivision, 2),
-                self._pad(self.section, 2),
-                self._pad(self.township, 3),
-                self._pad(self.range_val, 2),
-                self.direction,
-                str(self.meridian)
-            )
-        return (f"{self.legal_subdivision}-{self.section}-{self.township}-"
-                f"{self.range_val}-{self.direction}{self.meridian}")
-
-    @staticmethod
-    def _pad(num: int, length: int) -> str:
-        return str(num).zfill(length)
 
     @staticmethod
     def quarter_switch(legal_subdivision: int) -> str:

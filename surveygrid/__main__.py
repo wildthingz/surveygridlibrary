@@ -1,45 +1,69 @@
 import sys
 import argparse
+import csv
 import json
-from surveygrid import DLSSystem, NTSSystem, UTMSystem
+from surveygrid import DLSSystem, NTSSystem, UTMSystem, Result, convert_many
+
+
+def run_file(args, parser):
+    try:
+        f = sys.stdin if args.file == "-" else open(args.file, newline="", encoding="utf-8-sig")
+    except OSError as e:
+        parser.error(str(e))
+    with f:
+        if args.column:
+            reader = csv.DictReader(f)
+            if args.column not in (reader.fieldnames or []):
+                parser.error(f"column {args.column!r} not in CSV header {reader.fieldnames}")
+            # blank cells stay as rows (with an error) so output lines up with the spreadsheet
+            refs = (row[args.column] or "" for row in reader)
+        else:
+            refs = (line for line in f if line.strip())
+        writer = None if args.json else csv.writer(sys.stdout, lineterminator="\n")
+        if writer:
+            writer.writerow(Result._fields)
+        ok = True
+        for r in convert_many(refs, args.system):
+            ok = ok and r.error is None
+            if writer:
+                writer.writerow(r)
+            else:
+                print(json.dumps(r._asdict()))
+    return 0 if ok else 1
+
 
 def main():
-    parser = argparse.ArgumentParser(description="Convert survey grid references to Lat/Long coordinates.")
+    parser = argparse.ArgumentParser(
+        description="Convert survey grid references to Lat/Long coordinates.",
+        epilog="With --file, the exit code is 0 when every row converted and 1 if any row failed.")
 
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--dls", help="DLS string (e.g., '04-11-082-04W6')")
     group.add_argument("--nts", help="NTS string (e.g., 'C 26-F/93-K-11')")
-    group.add_argument("--utm", help="UTM string (e.g., '10N 6280800 571842')")
+    group.add_argument("--utm", help="UTM string (e.g., '10U 5459000 499000')")
+    group.add_argument("--file", metavar="PATH",
+                       help="Batch: one reference per line ('-' for stdin); output CSV "
+                            "input,system,latitude,longitude,error (or JSON lines with --json)")
+
+    parser.add_argument("--column", metavar="NAME", help="With --file: read a CSV and take references from this column")
+    parser.add_argument("--system", choices=["dls", "nts", "utm"], help="With --file: force the system instead of detecting it per row")
 
     parser.add_argument("--json", action="store_true", help="Output results in JSON format")
 
     args = parser.parse_args()
+    if args.file:
+        sys.exit(run_file(args, parser))
 
-    system_type = ""
-    input_str = ""
+    systems = {"dls": DLSSystem, "nts": NTSSystem, "utm": UTMSystem}
+    key = next(k for k in systems if getattr(args, k) is not None)
+    input_str = getattr(args, key)
+    system_type = key.upper()
 
     try:
-        if args.dls:
-            system = DLSSystem()
-            system.parse(args.dls)
-            system_type = "DLS"
-            input_str = args.dls
-            if not args.json:
-                print(f"DLS: {args.dls}")
-        elif args.nts:
-            system = NTSSystem()
-            system.parse(args.nts)
-            system_type = "NTS"
-            input_str = args.nts
-            if not args.json:
-                print(f"NTS: {args.nts}")
-        elif args.utm:
-            system = UTMSystem()
-            system.parse(args.utm)
-            system_type = "UTM"
-            input_str = args.utm
-            if not args.json:
-                print(f"UTM: {args.utm}")
+        system = systems[key]()
+        system.parse(input_str)
+        if not args.json:
+            print(f"{system_type}: {input_str}")
 
         coord = system.to_latlong()
 

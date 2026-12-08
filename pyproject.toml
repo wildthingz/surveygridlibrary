@@ -1,11 +1,11 @@
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "surveygridlibrary"
-version = "1.0.0"
-description = "A library for converting Canadian survey systems (DLS, NTS) to GPS coordinates."
+version = "2.0.0"
+description = "Convert Canadian survey references (DLS, NTS) and UTM to latitude/longitude, one at a time or in batches."
 readme = "README.md"
 authors = [
       { name="Hatef Khadivi", email="hatef.khadivi@gmail.com" },
@@ -19,13 +19,14 @@ classifiers = [
       "Operating System :: OS Independent",
       "Topic :: Scientific/Engineering :: GIS",
 ]
-dependencies = [
-      "numpy>=1.20.0",
-]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest", "pyproj"]
 
 [project.urls]
-"Homepage" = "https://gitlab.com/hateaf/surveygridlibrary"
-"Bug Tracker" = "https://gitlab.com/hateaf/surveygridlibrary/-/issues"
+"Homepage" = "https://github.com/wildthingz/surveygridlibrary"
+"Bug Tracker" = "https://github.com/wildthingz/surveygridlibrary/issues"
 
 [project.scripts]
 surveygrid = "surveygrid.__main__:main"

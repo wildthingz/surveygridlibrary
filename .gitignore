@@ -1,4 +1,7 @@
 .vscode
+.idea
 *.egg*
 __pycache__
 build
+.venv
+.coverage
