@@ -40,7 +40,7 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--dls", help="DLS string (e.g., '04-11-082-04W6')")
     group.add_argument("--nts", help="NTS string (e.g., 'C 26-F/93-K-11')")
-    group.add_argument("--utm", help="UTM string (e.g., '10U 6280800 571842')")
+    group.add_argument("--utm", help="UTM string (e.g., '10U 5459000 499000')")
     group.add_argument("--file", metavar="PATH",
                        help="Batch: one reference per line ('-' for stdin); output CSV "
                             "input,system,latitude,longitude,error (or JSON lines with --json)")

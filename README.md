@@ -9,8 +9,8 @@ If you used 1.x, expect different numbers:
 - **DLS results moved.** 1.x silently fell back to a township approximation that could be hundreds of metres to kilometres off. 2.0 always uses the bundled section-corner data. `04-11-082-04W6` was `56.0899, -118.5295` and is now `56.0889, -118.5194`.
 - **DLS quarters** (`NE-11-082-04W6`) return the quarter centre. LSDs return the LSD centre.
 - **DLS raises** `ValueError` when a section is not in the survey data, where 1.x approximated it.
-- **UTM band letters are latitude bands.** `10S` means band S (32-40°N, California), not the southern hemisphere. Southern bands are C-M. Canadian bands like `10U` and `9V` now parse.
-- **UTM wraps across the antimeridian** instead of raising. Out-of-range results raise `ValueError` instead of being clamped to the poles.
+- **UTM band letters are latitude bands.** `10S` means band S (32-40°N, California), not the southern hemisphere. Southern bands are C-M. Canadian bands like `10U` and `9V` now parse. Northern `N` inputs from 1.x (`10N 6280800 571842`) still give the same answer, because band N is northern too. Southern `S` inputs must now use their real band, e.g. `56H` for Sydney.
+- **UTM wraps across the antimeridian** instead of clamping to ±180°. Out-of-range results raise `ValueError` instead of being clamped to the poles.
 - **NTS rejects** trailing junk (`C 26-F/93-K-111`) and unsupported series.
 - **New:** batch conversion (`convert`, `convert_many`, `detect`, CLI `--file`).
 - **numpy is no longer a dependency.**
