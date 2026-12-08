@@ -7,7 +7,8 @@ from surveygrid.utm.utm_system import UTMSystem
     ("10N 6280800 571842", {"z": 10, "h": "N", "n": 6280800, "e": 571842}),
     ("10 N 6280800 571842", {"z": 10, "h": "N", "n": 6280800, "e": 571842}),
     ("10N-6280800N-571842E", {"z": 10, "h": "N", "n": 6280800, "e": 571842}), # Explicit N/E suffix
-    ("10S 1000000 500000", {"z": 10, "h": "S", "n": 1000000, "e": 500000}),   # Southern Hemisphere
+    ("10S 1000000 500000", {"z": 10, "h": "S", "n": 1000000, "e": 500000}),   # Band S (northern)
+    ("10U 5459000 499000", {"z": 10, "h": "U", "n": 5459000, "e": 499000}),   # Canadian band
 ])
 def test_parse_valid(input_str, expected):
     utm = UTMSystem()
@@ -20,7 +21,8 @@ def test_parse_valid(input_str, expected):
 @pytest.mark.parametrize("invalid_input", [
     "61N 500000 500000", # Invalid Zone (>60)
     "0N 500000 500000",  # Invalid Zone (<1)
-    "10X 500000 500000", # Invalid Hemisphere
+    "10Y 500000 500000", # Invalid band letter
+    "10I 500000 500000", # I is not a band
     "10N 500000",        # Missing Coordinate
     "Garbage",
 ])
@@ -37,7 +39,7 @@ def test_conversion_accuracy():
     # Expected: Lat ~ -33.8568, Lon ~ 151.2153
 
     utm = UTMSystem()
-    utm.parse("56S 6251234 334786")
+    utm.parse("56H 6251234 334786")
     coord = utm.to_latlong()
 
     assert coord.is_valid
@@ -53,3 +55,23 @@ def test_conversion_equator():
 
     assert -0.01 < coord.latitude < 0.01
     assert -3.01 < coord.longitude < -2.99
+
+def _to_latlong(s):
+    utm = UTMSystem()
+    utm.parse(s)
+    return utm.to_latlong()
+
+def test_band_s_is_northern():
+    # Band S is 32-40N (California), not "south"
+    assert _to_latlong("10S 4000000 500000").latitude == pytest.approx(36.1447, abs=1e-3)
+
+def test_out_of_range_raises():
+    with pytest.raises(ValueError, match="out of range"):
+        _to_latlong("10N 99999999 500000")
+
+def test_matches_pyproj():
+    pyproj = pytest.importorskip("pyproj")
+    lon, lat = pyproj.Transformer.from_crs("EPSG:32610", "EPSG:4326", always_xy=True).transform(499000, 5459000)
+    c = _to_latlong("10U 5459000 499000")
+    assert c.latitude == pytest.approx(lat, abs=1e-5)
+    assert c.longitude == pytest.approx(lon, abs=1e-5)

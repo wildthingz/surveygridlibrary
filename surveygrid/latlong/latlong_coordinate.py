@@ -13,8 +13,12 @@ class LatLongCoordinate:
     MAX_LON = 180.0
 
     def __init__(self, latitude: Optional[float] = None, longitude: Optional[float] = None) -> None:
-        self.latitude = self._clamp(latitude, self.MIN_LAT, self.MAX_LAT) if latitude is not None else None
-        self.longitude = self._clamp(longitude, self.MIN_LON, self.MAX_LON) if longitude is not None else None
+        if latitude is not None and not self.MIN_LAT <= latitude <= self.MAX_LAT:
+            raise ValueError(f"Latitude {latitude} out of range")
+        if longitude is not None and not self.MIN_LON <= longitude <= self.MAX_LON:
+            raise ValueError(f"Longitude {longitude} out of range")
+        self.latitude = latitude
+        self.longitude = longitude
 
     @classmethod
     def from_dms(cls, lat_deg: float, lat_min: float, lat_sec: float = 0.0,
@@ -28,10 +32,6 @@ class LatLongCoordinate:
     def _dms_to_decimal(deg: float, minutes: float, seconds: float) -> float:
         sign = -1 if deg < 0 else 1
         return (abs(deg) + (minutes / 60.0) + (seconds / 3600.0)) * sign
-
-    @staticmethod
-    def _clamp(value: float, min_val: float, max_val: float) -> float:
-        return max(min_val, min(value, max_val))
 
     @property
     def is_valid(self) -> bool:

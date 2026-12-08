@@ -6,24 +6,27 @@ from surveygrid.latlong.latlong_coordinate import LatLongCoordinate
 class UTMSystem:
     """
     Universal Transverse Mercator (UTM) coordinate.
-    Format: Zone Hemisphere Northing Easting
-    Example: 10N 6280800N 571842E
+    Format: Zone Band Northing Easting
+    Example: 10U 6280800N 571842E
+
+    The letter is a latitude band (C-X, no I/O): C-M are southern, N-X northern.
+    So "10S" is band S (32-40N, northern), not "south"; Sydney is "56H".
     """
 
     # Regex handles:
     # Group 1: Zone (1-60)
-    # Group 2: Hemisphere (N or S)
+    # Group 2: Latitude band letter (C-X, no I/O)
     # Group 3: First Coordinate (with optional N/E/S/W suffix)
     # Group 4: Second Coordinate (with optional N/E/S/W suffix)
     # Changed \s* to \s+ between groups to enforce separation and prevent splitting single numbers
     _UTM_REGEX = re.compile(
-        r"^\s*(\d{1,2})\s*([NS])\s+(\d+(?:\.\d+)?[NESW]?)\s+(\d+(?:\.\d+)?[NESW]?)\s*$",
+        r"^\s*(\d{1,2})\s*([C-HJ-NP-X])\s+(\d+(?:\.\d+)?[NESW]?)\s+(\d+(?:\.\d+)?[NESW]?)\s*$",
         re.IGNORECASE
     )
 
     def __init__(self) -> None:
         self.zone: int = 0
-        self.hemisphere: str = "N"
+        self.hemisphere: str = "N"  # latitude band letter C-X
         self.northing: float = 0.0
         self.easting: float = 0.0
         self.converter = UTMSystemConverter()
@@ -38,11 +41,11 @@ class UTMSystem:
         # 2. Fallback: Try handling "10 N ..." vs "10N ..." if regex failed on space
         if not match:
             # Try collapsing the first space if it exists "10 N" -> "10N"
-            collapsed = re.sub(r"^(\d{1,2})\s+([NS])", r"\1\2", clean)
+            collapsed = re.sub(r"^(\d{1,2})\s+([C-HJ-NP-X])", r"\1\2", clean)
             match = self._UTM_REGEX.match(collapsed)
 
         if not match:
-            raise ValueError("Invalid UTM format. Expected: Zone[N/S] Easting Northing")
+            raise ValueError("Invalid UTM format. Expected: Zone+Band(C-X) Northing Easting")
 
         self.zone = int(match.group(1))
         self.hemisphere = match.group(2)
